@@ -1,0 +1,105 @@
+﻿@model IEnumerable<u24979962_HW03.Models.staffs>
+
+@{
+    ViewBag.Title = "Staff Members";
+}
+
+<style>
+    body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f8f9fa;
+        margin: 40px;
+        color: #333;
+    }
+
+    h2 {
+        text-align: center;
+        color: #2c3e50;
+        margin-bottom: 30px;
+        font-weight: 600;
+    }
+
+    .btn-create {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #6f42c1;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        margin-bottom: 25px;
+        transition: background-color 0.3s ease;
+    }
+
+    .btn-create:hover {
+        background-color: #563d7c;
+    }
+
+    .staff-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    .staff-card {
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .staff-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .staff-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #8080ff;
+        margin-bottom: 10px;
+    }
+
+    .staff-detail {
+        margin: 4px 0;
+        font-size: 0.95rem;
+        color: #555;
+    }
+
+    .staff-detail strong {
+        color: #2c3e50;
+    }
+
+    .status {
+        margin-top: 10px;
+        font-weight: 600;
+        color: #28a745;
+    }
+
+    .inactive {
+        color: #dc3545;
+    }
+</style>
+
+<h2>StaffMembers</h2>
+
+<div class="staff-grid">
+    @foreach (var item in Model)
+    {
+        <div class="staff-card">
+            <div>
+                <div class="staff-name">@item.first_name @item.last_name</div>
+                <div class="staff-detail"><strong>Email:</strong> @item.email</div>
+                <div class="staff-detail"><strong>Phone:</strong> @item.phone</div>
+                <div class="staff-detail"><strong>Manager:</strong> @(item.staffs2 != null ? item.staffs2.first_name : "—")</div>
+                <div class="staff-detail"><strong>Store:</strong> @item.stores.store_name</div>
+                <div class="staff-detail">
+                    <strong>Active:</strong> @(item.active == 1 ? "Yes" : "No")
+                </div>
+            </div>
+        </div>
+    }
+</div>

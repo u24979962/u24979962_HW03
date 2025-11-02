@@ -1,0 +1,326 @@
+﻿@model u24979962_HW03.Models.ReportViewModel
+@{
+    ViewBag.Title = "ReportIndex";
+}
+
+<h2>Report</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4>Export Report</h4>
+                </div>
+                <div class="card-body">
+                    @Html.AntiForgeryToken()
+                    <form id="exportForm" class="row g-3">
+                        <div class="col-md-6">
+                            <label for="fileName" class="form-label">File Name:</label>
+                            <input type="text" class="form-control" id="fileName" name="fileName" placeholder="Enter report name" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="fileType" class="form-label">Form Type:</label>
+                            <select class="form-select" id="fileType">
+                                <option value="excel">Excel (.xlsx)</option>
+                                <option value="pdf">PDF (.pdf)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="button" class="btn btn-success w-100" onclick="exportReport()">
+                                <i class="bi bi-download"></i> Export Report
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5>Top 10 Popular Products</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="popularProductsChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5>Staff Performance</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="staffPerformanceChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5>Top 10 Customers</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="customerPerformanceChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5>Monthly Sales Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlySalesChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h4>Document Archive</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>File Name</th>
+                                    <th>File Type</th>
+                                    <th>Date Created</th>
+                                    <th>Size</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.SavedReports != null && Model.SavedReports.Any())
+                                {
+                                    foreach (var report in Model.SavedReports)
+                                    {
+                                        <tr>
+                                            <td>@report.FileName</td>
+                                            <td>@report.FileType</td>
+                                            <td>@report.DateCreated.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td>@((report.FileSize/1024).ToString("N0")) KB</td>
+                                            <td>
+                                                <a href="@Url.Action("DownloadReport", "Home", new {fileName = report.FileName})" class="btn btn-sm btn-primary">
+                                                    <i class="bi bi-download"></i> Download
+                                                </a>
+                                                <button type="button" class="btn btn-sm btn-danger" onclick="deleteReport('@report.FileName')">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center">No Reports Saved Yet</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Properly serialize data to JSON to avoid quote/apostrophe issues
+        var popularProductsData = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.PopularProducts));
+        var staffPerformanceData = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.StaffPerformance));
+        var customerPerformanceData = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.CustomerPerformance));
+        var monthlySalesData = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.MonthlySales));
+
+        // Popular Products Chart
+        var popularProductsCtx = document.getElementById('popularProductsChart').getContext('2d');
+        var popularProductsChart = new Chart(popularProductsCtx, {
+            type: 'bar',
+            data: {
+                labels: popularProductsData.map(p => p.ProductName),
+                datasets: [{
+                    label: 'Units Sold',
+                    data: popularProductsData.map(p => p.TotalSold),
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Staff Performance Chart
+        var staffPerformanceCtx = document.getElementById('staffPerformanceChart').getContext('2d');
+        var staffPerformanceChart = new Chart(staffPerformanceCtx, {
+            type: 'doughnut',
+            data: {
+                labels: staffPerformanceData.map(s => s.StaffName),
+                datasets: [{
+                    label: 'Total Sales',
+                    data: staffPerformanceData.map(s => s.TotalSales),
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.6)',
+                        'rgba(54, 162, 235, 0.6)',
+                        'rgba(255, 206, 86, 0.6)',
+                        'rgba(75, 192, 192, 0.6)',
+                        'rgba(153, 102, 255, 0.6)',
+                        'rgba(255, 159, 64, 0.6)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // Customer Performance Chart
+        var customerPerformanceCtx = document.getElementById('customerPerformanceChart').getContext('2d');
+        var customerPerformanceChart = new Chart(customerPerformanceCtx, {
+            type: 'pie',
+            data: {
+                labels: customerPerformanceData.map(c => c.CustomerName),
+                datasets: [{
+                    label: 'Total Spent',
+                    data: customerPerformanceData.map(c => c.TotalSpent),
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.6)',
+                        'rgba(54, 162, 235, 0.6)',
+                        'rgba(255, 206, 86, 0.6)',
+                        'rgba(75, 192, 192, 0.6)',
+                        'rgba(153, 102, 255, 0.6)',
+                        'rgba(255, 159, 64, 0.6)',
+                        'rgba(201, 203, 207, 0.6)',
+                        'rgba(255, 99, 132, 0.8)',
+                        'rgba(54, 162, 235, 0.8)',
+                        'rgba(255, 206, 87, 0.8)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // Monthly Sales Chart
+        var monthlySalesCtx = document.getElementById('monthlySalesChart').getContext('2d');
+        var monthlySalesChart = new Chart(monthlySalesCtx, {
+            type: 'line',
+            data: {
+                labels: monthlySalesData.map(m => m.Month),
+                datasets: [{
+                    label: 'Total Sales',
+                    data: monthlySalesData.map(m => m.TotalSales),
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 2,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        function exportReport() {
+            var fileName = document.getElementById('fileName').value;
+            var fileType = document.getElementById('fileType').value;
+
+            if (!fileName) {
+                alert('Please enter a file name');
+                return;
+            }
+
+            var form = document.createElement('form');
+            form.method = 'POST';
+
+            if (fileType === 'excel') {
+                form.action = '@Url.Action("ExportToExcel", "Home")';
+            } else {
+                form.action = '@Url.Action("ExportToPDF", "Home")';
+            }
+
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'fileName';
+            input.value = fileName;
+            form.appendChild(input);
+
+            var token = document.createElement('input');
+            token.type = 'hidden';
+            token.name = '__RequestVerificationToken';
+            token.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            form.appendChild(token);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        function deleteReport(fileName) {
+            if (confirm('Are you sure you want to delete this report?')) {
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '@Url.Action("DeleteReport", "Home")';
+
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'fileName';
+                input.value = fileName;
+                form.appendChild(input);
+
+                var token = document.createElement('input');
+                token.type = 'hidden';
+                token.name = '__RequestVerificationToken';
+                token.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                form.appendChild(token);
+
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+    </script>
+}

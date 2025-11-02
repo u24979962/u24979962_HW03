@@ -1,0 +1,523 @@
+﻿@model u24979962_HW03.Models.CombinedViewModel
+@{
+    ViewBag.Title = "Home Page";
+
+    var staffIndex = Model.CurrentStaff - 1;
+    var customerIndex = Model.CurrentCustomer - 1;
+
+    var staff = Model.Staffs?.ElementAtOrDefault(staffIndex);
+    var customer = Model.Customers?.ElementAtOrDefault(customerIndex);
+
+    var totalStaffPages = Model.Staffs?.Count ?? 0;
+    var totalCustomerPages = Model.Customers?.Count ?? 0;
+}
+<style>
+   /* Card styling - left aligned text */
+#staffCard .card-body,
+#customerCard .card-body {
+    text-align: left;
+}
+
+#staffCard .row,
+#customerCard .row {
+    justify-content: flex-start;
+    margin-bottom: 0.5rem;
+}
+
+#staffCard label,
+#customerCard label {
+    font-weight: 600;
+    margin-bottom: 0;
+    min-width: 120px;
+}
+
+/* Create button alignment */
+.mb-3 button[data-bs-toggle="modal"] {
+/*    //float: left;*/
+    margin-bottom: 1rem;
+}
+
+/* Clear floats */
+.card.mb-3::before {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+/* Dropdown container - same line */
+.dropdown.mb-2 {
+    display: flex;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+.dropdown.mb-2 select {
+    flex: 1;
+    margin-bottom: 0 !important;
+}
+
+/* Search and Clear buttons - same line */
+.btn-secondary.mb-3 {
+    margin-right: 10px;
+}
+
+/* Product search section alignment */
+.col:last-child > div:first-child {
+    margin-bottom: 1rem;
+}
+
+/* Background color - keep white */
+/*body, .container {
+    background-color: white;
+}*/
+
+/* Card styling improvements */
+.card {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border-radius: 8px;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+/* Textarea styling */
+textarea.form-control {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+}
+
+/* Pagination centering */
+nav[aria-label="Staff Navigation"],
+nav[aria-label="Customer Navigation"] {
+    display: flex;
+    justify-content: center;
+}
+
+/* Table container */
+div[style*="overflow-y: scroll"] {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+</style>
+
+<div class="container text-center">
+    <div class="row">
+        <div class="col">
+            <div class="mb-3">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createStaff">
+                    Create New Staff
+                </button>
+            </div>
+            @if (staff != null)
+            {
+                <div id="staffCard" class="card mb-3">
+                    <div class="card-title" style="color: #2c3e50; font-weight: 600;">Staff Member</div>
+                    <div class="card-body">
+                        <form>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>First Name:</label></div>
+                                <div class="col-auto"><span class="form-text" >@staff.first_name</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Last Name:</label></div>
+                                <div class="col-auto"><span class="form-text">@staff.last_name</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Staff ID:</label></div>
+                                <div class="col-auto"><span class="form-text">@staff.staff_id</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Email:</label></div>
+                                <div class="col-auto"><span class="form-text" >@staff.email</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Phone Number:</label></div>
+                                <div class="col-auto"><span class="form-text" >@staff.phone</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Active:</label></div>
+                                <div class="col-auto"><span class="form-text">@(staff.active == 1 ? "Yes": "No")</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Store:</label></div>
+                                <div class="col-auto">
+                                    <span class="form-text">@((staff.stores != null) ? staff.stores.store_name : "N/A")</span>
+                                </div>
+                            </div>
+
+                            <div class="row-cols-1 mt-2">
+                                <div class="col-auto">
+                                    <textarea class="form-control" id="staffSales" rows="4" readonly>@{
+                                        var staffOrders = staff.orders ?? Enumerable.Empty<u24979962_HW03.Models.orders>();
+                                        foreach(var order in staffOrders)
+                                        {
+                                            foreach(var item in order.order_items ?? Enumerable.Empty<u24979962_HW03.Models.order_items>())
+                                            {
+                                                if(item.products != null)
+                                                {
+                                                    @:Sold @item.products.product_name 
+                                                }
+                                            }
+                                        }
+                                    }</textarea>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning">No staff member found</div>
+            }
+
+            <nav aria-label="Staff Navigation">
+                <ul class="pagination">
+                    @{
+                        int staffPage = 3;
+                        int staffStart = Math.Max(1, Model.CurrentStaff - 1);
+                        int staffEnd = Math.Min(totalStaffPages, staffStart + staffPage - 1);
+
+                        if (staffEnd - staffStart < staffPage - 1)
+                        {
+                            staffStart = Math.Max(1, staffEnd - staffPage + 1);
+                        }
+                    }
+
+                    <li class="page-item @(Model.CurrentStaff <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("CombinedIndex", new { staffPage = Model.CurrentStaff - 1, customerPage = Model.CurrentCustomer })" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+
+                    @for (int i = staffStart; i <= staffEnd; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentStaff ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("CombinedIndex", new { staffPage = i, customerPage = Model.CurrentCustomer })">@i</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.CurrentStaff >= totalStaffPages ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("CombinedIndex", new { staffPage = Model.CurrentStaff + 1, customerPage = Model.CurrentCustomer })" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <div class="col">
+            <div class="mb-3">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCustomer">
+                    Create New Customer
+                </button>
+            </div>
+            @if (customer != null)
+            {
+                <div id="customerCard" class="card mb-3">
+                    <div class="card-title" style="color: #2c3e50; font-weight: 600;">Customer</div>
+                    <div class="card-body">
+                        <form>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>First Name:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.first_name</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Last Name:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.last_name</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Customer ID:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.customer_id</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Phone:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.phone</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Email:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.email</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Street:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.street</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>City:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.city</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>State:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.state</span></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-auto"><label>Zip Code:</label></div>
+                                <div class="col-auto"><span class="form-text">@customer.zip_code</span></div>
+                            </div>
+
+                            <div class="row-cols-1 mt-2">
+                                <div class="col-auto">
+                                    <textarea class="form-control" id="customerPurchases" rows="4" readonly>@{
+                                        var customerOrders = customer.orders ?? Enumerable.Empty<u24979962_HW03.Models.orders>();
+                                        foreach(var order in customerOrders)
+                                        {
+                                            foreach(var item in order.order_items ?? Enumerable.Empty<u24979962_HW03.Models.order_items>())
+                                            {
+                                                if(item.products != null)
+                                                {
+                                                    @:Purchased @item.products.product_name 
+                                                }
+                                            }
+                                        }
+                                    }</textarea>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning">No customer found</div>
+            }
+
+            <nav aria-label="Customer Navigation">
+                <ul class="pagination">
+                    @{
+                        int custPage = 3;
+                        int custStart = Math.Max(1, Model.CurrentCustomer - 1);
+                        int custEnd = Math.Min(totalCustomerPages, custStart + custPage - 1);
+
+                        if (custEnd - custStart < custPage - 1)
+                        {
+                            custStart = Math.Max(1, custEnd - custPage + 1);
+                        }
+                    }
+
+                    <li class="page-item @(Model.CurrentCustomer <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("CombinedIndex", new { staffPage = Model.CurrentStaff, customerPage = Model.CurrentCustomer - 1 })" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+
+                    @for (int i = custStart; i <= custEnd; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentCustomer ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("CombinedIndex", new { staffPage = Model.CurrentStaff, customerPage = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.CurrentCustomer >= totalCustomerPages ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("CombinedIndex", new { staffPage = Model.CurrentStaff, customerPage = Model.CurrentCustomer + 1 })" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+
+            </nav>
+        </div>
+
+        <div class="col">
+            <div class="dropdown mb-2">
+                <select id="brand" name="brand" class="form-select mb-2">
+                    <optgroup label="Brands">
+                        <option value="">All Brands</option>
+                        @foreach (var brand in Model.Brands)
+                        {
+                            <option value="@brand.brand_name">@brand.brand_name</option>
+                        }
+                    </optgroup>
+                </select>
+
+                <select id="category" name="category" class="form-select mb-2">
+                    <optgroup label="Categories">
+                        <option value="">All Categories</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.category_name">@category.category_name</option>
+                        }
+                    </optgroup>
+                </select>
+            </div>
+            <button id="search" class="btn btn-secondary mb-3" style="width: 100px;">Search</button>
+            <button id="clear" class="btn btn-secondary mb-3" style="width: 100px;">Clear</button>
+
+            <div style="height: 400px; overflow-y: scroll">
+                <table class="table table-hover" id="productTable">
+                    <thead class="thead-dark" style="position: sticky; top: 0; background-color: cornflowerblue;">
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Product Price</th>
+                            <th>Model Year</th>
+                            <th>Brand</th>
+                            <th>Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model.Products)
+                        {
+                            <tr>
+                                <td>@product.product_name</td>
+                                <td>@product.list_price</td>
+                                <td>@product.model_year</td>
+                                <td>@(product.brands?.brand_name ?? "N/A")</td>
+                                <td>@(product.categories?.category_name ?? "N/A")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createStaff" tabindex="-1" aria-labelledby="createStaffTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="createStaffTitle">Create New Staff</h4>
+            </div>
+            <form id="createStaffForm" method="post" action="@Url.Action("StaffCreate", "Home")">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="staff_firstname" class="form-label">First Name:</label>
+                        <input type="text" class="form-control" id="staff_firstname" name="first_name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="staff_lastname" class="form-label">Last Name:</label>
+                        <input type="text" class="form-control" id="staff_lastname" name="last_name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="staff_email" class="form-label">Email:</label>
+                        <input type="email" class="form-control" id="staff_email" name="email" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="staff_phone" class="form-label">Phone Number:</label>
+                        <input type="tel" class="form-control" id="staff_phone" name="phone" placeholder="(123) 456 7890" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="staff_active" class="form-label">Active:</label>
+                        <select class="form-select" id="staff_active" name="active">
+                            <option value="1" selected>Yes</option>
+                            <option value="0" selected>No</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <select class="form-select" id="staff_store" name="store_id" required>
+                            <option value="">Select a store</option>
+@if(Model.Stores != null)
+            {
+    foreach(var store in Model.Stores)
+                {
+        <option value="@store.store_id">
+            @store.store_name
+        </option>
+                }
+            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="staff_manager" class="form-label">Manager</label>
+                        <select class="form-select" id="staff_manager" name="manager_id">
+                            <option value="">No manager</option>
+                            @if(Model.Staffs != null)
+            {
+                foreach(var staffs in Model.Staffs)
+                {
+                    <option value="@staffs.staff_id">
+                        @staffs.first_name @staffs.last_name    
+                    </option>
+                }
+            }
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Staff</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createCustomer" tabindex="-1" aria-labelledby="createCustomerTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="createCustomerTitle">Create New Customer</h4>
+            </div>
+            <form id="createCustomerForm" method="post" action="@Url.Action("CustomerCreate", "Home")">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="customer_firstname" class="form-label">First Name:</label>
+                        <input type="text" class="form-control" id="customer_firstname" name="first_name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_lastname" class="form-label">Last Name:</label>
+                        <input type="text" class="form-control" id="customer_lastname" name="last_name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_phone" class="form-label">Phone:</label>
+                        <input type="tel" class="form-control" id="customer_phone" name="phone" placeholder="(123) 456 7890" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_email" class="form-label">Email:</label>
+                        <input type="email" class="form-control" id="customer_email" name="email" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_street" class="form-label">Street:</label>
+                        <input type="text" class="form-control" id="customer_street" name="street" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_city" class="form-label">City:</label>
+                        <input type="text" class="form-control" id="customer_city" name="city" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_state" class="form-label">State:</label>
+                        <input type="text" class="form-control" id="customer_state" name="state" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_zipcode" class="form-label">Zip Code:</label>
+                        <input type="text" class="form-control" id="customer_zipcode" name="zip_code" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#search').on('click', function () {
+            var selectedBrand = $('#brand').val();
+            var selectedCategory = $('#category').val();
+            $('#productTable tbody tr').each(function () {
+                var brand = $(this).find('td:nth-child(4)').text().trim();
+                var category = $(this).find('td:nth-child(5)').text().trim();
+                var brandMatch = selectedBrand === "" || brand === selectedBrand;
+                var categoryMatch = selectedCategory === "" || category === selectedCategory;
+                if (brandMatch && categoryMatch) {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
+        });
+        
+        $('#clear').on('click', function () {
+            $('#brand').val('');
+            $('#category').val('');
+            $('#productTable tbody tr').show();
+        });
+
+    });
+</script>

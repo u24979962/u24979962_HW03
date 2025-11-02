@@ -1,0 +1,100 @@
+﻿@model IEnumerable<u24979962_HW03.Models.customers>
+
+@{
+    ViewBag.Title = "Customers";
+}
+
+<style>
+    body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f8f9fa;
+        margin: 40px;
+        color: #333;
+    }
+
+    h2 {
+        text-align: center;
+        color: #2c3e50;
+        margin-bottom: 30px;
+        font-weight: 600;
+    }
+
+    .btn-create {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #17a2b8;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        margin-bottom: 25px;
+        transition: background-color 0.3s ease;
+    }
+
+    .btn-create:hover {
+        background-color: #117a8b;
+    }
+
+    .customer-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    .customer-card {
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .customer-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .customer-name {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #8080ff;
+        margin-bottom: 10px;
+    }
+
+    .customer-detail {
+        margin: 4px 0;
+        font-size: 0.95rem;
+        color: #555;
+    }
+
+    .contact {
+        color: #28a745;
+        font-weight: 500;
+    }
+
+    .address {
+        font-style: italic;
+        color: #6c757d;
+        margin-top: 8px;
+    }
+</style>
+
+<h2>Customers</h2>
+
+<div class="customer-grid">
+    @foreach (var item in Model)
+    {
+        <div class="customer-card">
+            <div>
+                <div class="customer-name">@item.first_name @item.last_name</div>
+                <div class="customer-detail contact">Phone: @(item.phone != null ? item.phone: "N/A")</div>
+                <div class="customer-detail"><strong>Email:</strong> @item.email</div>
+                <div class="address">
+                    @item.street, @item.city, @item.state @item.zip_code
+                </div>
+            </div>
+        </div>
+    }
+</div>
